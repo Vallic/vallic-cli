@@ -72,14 +72,13 @@ set. The output says which it is going to be.`,
 				}
 
 				// The same guard `vallic deploy` makes, and it belongs here for
-				// the same reason: protection guards reshaping an environment
-				// rather than operating one, so a developer shipping production
-				// is doing their job — but a command run from the wrong
-				// checkout should be recoverable before it happens rather than
-				// after. `build --deploy` skipped it until [2026-09-30], which
-				// made the flag a way round a question the other path asks.
-				if asksBeforeShipping(deploy, detail.Protected, env.Interactive()) {
-					if !env.confirm(fmt.Sprintf("Build and deploy to %s, which is protected?", target.Named())) {
+				// the same reason: whoever may deploy production is doing their
+				// job — but a command run from the wrong checkout should be
+				// recoverable before it happens rather than after. `build
+				// --deploy` skipped it until [2026-09-30], which made the flag a
+				// way round a question the other path asks.
+				if asksBeforeShipping(deploy, isProduction(detail), env.Interactive()) {
+					if !env.confirm(fmt.Sprintf("Build and deploy to %s, which is production?", target.Named())) {
 						return fmt.Errorf("cancelled")
 					}
 				}
@@ -161,12 +160,21 @@ func describeBuildFailure(err error) error {
 // asksBeforeShipping reports whether this build has to be confirmed first.
 //
 // All three, and each for its own reason. Only a build that deploys can reach a
-// live site, so one that produces a release and stops needs no question however
-// protected the environment is. Only a protected environment asks at all --
-// protection guards reshaping an environment rather than operating one, and a
-// prompt on every staging deploy is a prompt nobody reads. And only at a
-// terminal, because a pipeline has nobody to answer and a command that blocked
-// there would hang a build rather than refuse it.
-func asksBeforeShipping(deploy, protected, interactive bool) bool {
-	return deploy && protected && interactive
+// live site, so one that produces a release and stops needs no question. Only
+// production asks at all -- a prompt on every staging deploy is a prompt nobody
+// reads, and since [2026-11-17] staging starts protected, which only means it
+// is kept when its branch is deleted. And only at a terminal, because a
+// pipeline has nobody to answer and a command that blocked there would hang a
+// build rather than refuse it.
+func asksBeforeShipping(deploy, production, interactive bool) bool {
+	return deploy && production && interactive
+}
+
+// isProduction reports whether an environment is the live site.
+//
+// The type, not the protected flag: protection only keeps an environment when
+// its branch is deleted, and staging starts with it. What production raises --
+// deploying to an admin, reshaping to the owner -- follows the type.
+func isProduction(detail *api.EnvironmentDetail) bool {
+	return detail.Type == "production"
 }

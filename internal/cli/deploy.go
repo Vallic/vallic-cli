@@ -68,13 +68,11 @@ the whole of the check.`,
 				return err
 			}
 
-			if detail.Protected && env.Interactive() {
-				// Named, not blocked. A developer deploying production is
-				// doing their job — protection guards reshaping an
-				// environment, not operating one — but a `vallic deploy` run
-				// from the wrong checkout should be recoverable before it
-				// happens rather than after.
-				if !env.confirm(fmt.Sprintf("Deploy to %s, which is protected?", target.Named())) {
+			if isProduction(detail) && env.Interactive() {
+				// Named, not blocked. Whoever may deploy production is doing
+				// their job, but a `vallic deploy` run from the wrong checkout
+				// should be recoverable before it happens rather than after.
+				if !env.confirm(fmt.Sprintf("Deploy to %s, which is production?", target.Named())) {
 					return fmt.Errorf("cancelled")
 				}
 			}

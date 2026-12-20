@@ -233,10 +233,10 @@ func (e *Env) putBack(
 		return err
 	}
 
-	if detail.Protected && !yes && e.Interactive() {
-		question := fmt.Sprintf("Roll %s back, which is protected?", target.Named())
+	if isProduction(detail) && !yes && e.Interactive() {
+		question := fmt.Sprintf("Roll %s back, which is production?", target.Named())
 		if kind == "redeploy" {
-			question = fmt.Sprintf("Redeploy %s, which is protected?", target.Named())
+			question = fmt.Sprintf("Redeploy %s, which is production?", target.Named())
 		}
 
 		if !e.confirm(question) {
