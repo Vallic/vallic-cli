@@ -384,6 +384,29 @@ func TestContainerKeepsTheNamedMachineAndRefusesStrangers(t *testing.T) {
 	}
 }
 
+// On an extra, a container is the customer's own, not a worker, and goes to
+// the extra's machine as named.
+func TestContainerOnAnExtraIsTheExtrasOwn(t *testing.T) {
+	target := targetFor(2417)
+	target.Machines = []api.SSHMachine{{Name: "web", Role: "web"}, {Name: "worker", Role: "worker"}, {Name: "extra-voyager", Role: "extra"}}
+	target.Workers = []string{"worker-queue-1"}
+
+	if err := target.ChooseMachine("extra-voyager"); err != nil {
+		t.Fatal(err)
+	}
+	if err := target.ChooseContainer("rembg"); err != nil {
+		t.Fatalf("an extra's container was refused: %v", err)
+	}
+
+	run := target.Run([]string{"ls"}, false)
+	if got := run.Args[len(run.Args)-1]; got != "@rembg ls" {
+		t.Errorf("run sends %q", got)
+	}
+	if got := run.Args[len(run.Args)-2]; got != "vc-acme@extra-voyager.acme-1-production.vallic.cloud" {
+		t.Errorf("destination = %q, want the extra's machine", got)
+	}
+}
+
 func targetFor(port int) *Target {
 	return &Target{SSHTarget: api.SSHTarget{
 		Host:      "acme-1-production.vallic.cloud",

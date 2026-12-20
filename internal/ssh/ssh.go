@@ -66,6 +66,12 @@ func (t *Target) ChooseContainer(name string) error {
 	if name == "" {
 		return nil
 	}
+	// An extra's containers are the customer's, named in their own compose
+	// file: not the workers, and the extra's machine says what it runs.
+	if t.onExtra() {
+		t.Container = name
+		return nil
+	}
 	full := name
 	if len(t.Workers) > 0 && !slices.Contains(t.Workers, name) {
 		if !slices.Contains(t.Workers, "worker-"+name) {
@@ -84,6 +90,17 @@ func (t *Target) ChooseContainer(name string) error {
 		}
 	}
 	return nil
+}
+
+// onExtra reports whether the machine chosen is one of the environment's
+// extras.
+func (t *Target) onExtra() bool {
+	for _, m := range t.Machines {
+		if m.Name == t.Machine {
+			return m.Role == "extra"
+		}
+	}
+	return false
 }
 
 // ChooseMachine sets the machine to log in to, if the environment has one by

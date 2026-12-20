@@ -89,15 +89,17 @@ An environment on several machines is reached through its front, which carries
 the connection on to the machine: --machine names one (` + "`vallic env info`" + ` lists
 them), and without it the login goes where the site runs. --container opens a
 worker's container instead of the application's — on the worker machine where
-there is one — by its full name or the short one:
+there is one — by its full name or the short one. On an extra's machine it
+names one of the extra's own containers:
 
     vallic ssh production --machine web-2
-    vallic ssh production --container queue-1 -- php artisan queue:failed`,
+    vallic ssh production --container queue-1 -- php artisan queue:failed
+    vallic ssh production --machine extra-voyager --container rembg`,
 		Flags: func(fs *flag.FlagSet) {
 			identityFlag(fs, &identity)
 			fs.BoolVar(&dryRun, "dry-run", false, "print the ssh command instead of running it")
 			fs.StringVar(&machine, "machine", "", "which of the environment's machines to log in to")
-			fs.StringVar(&container, "container", "", "a container to open other than the application's, such as a worker")
+			fs.StringVar(&container, "container", "", "a container to open other than the application's, such as a worker or one of an extra's")
 		},
 	}
 

@@ -258,8 +258,11 @@ func statusCommand() *Command {
 			env.Printer.Say("  %s, tracking %s", detail.State, detail.GitRef)
 			env.Printer.Say("  %s", release)
 
-			if detail.Protected {
-				env.Printer.Say("  protected — reshaping it needs an owner")
+			switch {
+			case isProduction(detail):
+				env.Printer.Say("  production — deploying needs an admin, reshaping it an owner")
+			case detail.Protected:
+				env.Printer.Say("  protected — kept when its branch is deleted")
 			}
 
 			return nil
